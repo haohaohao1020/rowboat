@@ -83,8 +83,10 @@ class Game:
             self.save_manager = SaveManager()
             
             self.hud = HUD()
-            self.main_menu = MainMenu(self.save_manager)
-            self.results_screen = ResultsScreen(self.save_manager)
+            self.main_menu = MainMenu(self.save_manager, self._start_game_from_menu)
+            self.results_screen = ResultsScreen(self.save_manager, 
+                                               self._replay_game, 
+                                               self._back_to_menu)
             
             self.camera = Camera()
             
@@ -98,25 +100,27 @@ class Game:
             self.all_boats: List[Boat] = []
             
             self.score_gained = 0
-            
-            self._setup_callbacks()
+            self.current_difficulty = 'normal'
             
         except Exception as e:
             print(f"游戏初始化失败: {e}")
             self._cleanup()
             sys.exit(1)
     
-    def _setup_callbacks(self):
-        """设置回调函数"""
-        self.main_menu.buttons[0].callback = self._start_game
-        self.results_screen.buttons[0].callback = self._replay_game
-        self.results_screen.buttons[1].callback = self._back_to_menu
+    def _start_game_from_menu(self, mode: str, difficulty: str):
+        """从菜单开始游戏"""
+        self.current_difficulty = difficulty
+        self._start_game(mode, difficulty)
     
-    def _start_game(self):
+    def _start_game(self, mode: str = None, difficulty: str = None):
         """开始新游戏"""
         try:
-            mode = self.main_menu.selected_mode
-            difficulty = self.main_menu.selected_difficulty
+            if mode is None:
+                mode = self.main_menu.selected_mode
+            if difficulty is None:
+                difficulty = self.main_menu.selected_difficulty
+            
+            self.current_difficulty = difficulty
             
             self.river = River(RIVER['total_length'], difficulty)
             self.fluid_system = FluidSystem(RIVER['total_length'], difficulty)
@@ -152,7 +156,7 @@ class Game:
     
     def _replay_game(self):
         """重新开始游戏"""
-        self._start_game()
+        self._start_game(None, self.current_difficulty)
     
     def _back_to_menu(self):
         """返回主菜单"""

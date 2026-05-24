@@ -8,6 +8,7 @@ import pygame
 from typing import List, Dict, Tuple, Optional, Callable
 from config.constants import *
 from utils.helpers import format_time, format_speed, lerp
+from utils.font_manager import get_font, render_text
 from game.boat_physics import Boat
 from game.race_rules import RaceManager
 from game.data_save import SaveManager
@@ -36,8 +37,12 @@ class Button:
             if self.hovered:
                 self.clicked = True
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-            if self.hovered and self.clicked and self.callback:
-                self.callback()
+            if self.hovered and self.clicked:
+                if self.callback:
+                    try:
+                        self.callback()
+                    except Exception as e:
+                        print(f"按钮回调错误 [{self.text}]: {e}")
             self.clicked = False
         
         return self.hovered
@@ -64,9 +69,8 @@ class Button:
         
         surface.blit(bg_surface, draw_rect.topleft)
         
-        font = pygame.font.Font(None, self.font_size)
         text_color = (255, 255, 255) if not self.hovered else (255, 255, 150)
-        text_surface = font.render(self.text, True, text_color)
+        text_surface = render_text(self.text, self.font_size, text_color)
         text_rect = text_surface.get_rect(center=draw_rect.center)
         surface.blit(text_surface, text_rect)
 
@@ -76,9 +80,10 @@ class HUD:
     
     def __init__(self):
         self.fonts = {
-            'small': pygame.font.Font(None, FONTS['small']),
-            'medium': pygame.font.Font(None, FONTS['medium']),
-            'large': pygame.font.Font(None, FONTS['large']),
+            'small': get_font(FONTS['small']),
+            'medium': get_font(FONTS['medium']),
+            'large': get_font(FONTS['large']),
+            'title': get_font(FONTS['title']),
         }
     
     def draw_player_info(self, surface: pygame.Surface, boat: Boat, 
@@ -100,25 +105,25 @@ class HUD:
         pygame.draw.rect(surface, COLORS['ui_border'], 
                         (px, py, panel_width, panel_height), 2, border_radius=5)
         
-        player_label = "玩家 1" if boat.player_id == 0 else ("玩家 2" if boat.player_id == 1 else "AI")
-        label_surface = self.fonts['medium'].render(player_label, True, boat.color)
+        player_label = "玩家 1" if boat.player_id == 0 else ("玩家 2" if boat.player_id == 1 else "电脑")
+        label_surface = render_text(player_label, FONTS['medium'], boat.color)
         surface.blit(label_surface, (px + 10, py + 8))
         
         speed = boat.velocity.magnitude()
         speed_text = f"速度: {format_speed(speed)}"
-        speed_surface = self.fonts['small'].render(speed_text, True, COLORS['text_white'])
+        speed_surface = render_text(speed_text, FONTS['small'], COLORS['text_white'])
         surface.blit(speed_surface, (px + 10, py + 40))
         
         progress = boat.position.x / RIVER['total_length'] * 100
         progress_text = f"进度: {progress:.1f}%"
-        progress_surface = self.fonts['small'].render(progress_text, True, COLORS['text_white'])
+        progress_surface = render_text(progress_text, FONTS['small'], COLORS['text_white'])
         surface.blit(progress_surface, (px + 10, py + 60))
         
         mistakes_text = f"失误: {boat.mistakes}"
         mistakes_color = COLORS['text_green'] if boat.mistakes == 0 else (
             COLORS['text_gold'] if boat.mistakes < 5 else COLORS['text_red']
         )
-        mistakes_surface = self.fonts['small'].render(mistakes_text, True, mistakes_color)
+        mistakes_surface = render_text(mistakes_text, FONTS['small'], mistakes_color)
         surface.blit(mistakes_surface, (px + 10, py + 80))
         
         self._draw_health_bar(surface, boat, (px + 10, py + 100), panel_width - 20)
@@ -143,14 +148,14 @@ class HUD:
         pygame.draw.rect(surface, COLORS['ui_border'], bg_rect, 1)
         
         health_text = f"{int(boat.health)}%"
-        text_surface = self.fonts['small'].render(health_text, True, COLORS['text_white'])
+        text_surface = render_text(health_text, FONTS['small'], COLORS['text_white'])
         text_rect = text_surface.get_rect(center=bg_rect.center)
         surface.blit(text_surface, text_rect)
     
     def draw_timer(self, surface: pygame.Surface, elapsed_ms: float):
         """绘制计时器"""
         time_text = format_time(elapsed_ms)
-        text_surface = self.fonts['large'].render(time_text, True, COLORS['text_gold'])
+        text_surface = render_text(time_text, FONTS['large'], COLORS['text_gold'])
         text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, 50))
         surface.blit(text_surface, text_rect)
     
@@ -159,9 +164,9 @@ class HUD:
         number = int(math.ceil(countdown))
         
         if number > 0:
-            text_surface = self.fonts['title'].render(str(number), True, COLORS['text_gold'])
+            text_surface = render_text(str(number), FONTS['title'], COLORS['text_gold'])
         else:
-            text_surface = self.fonts['title'].render("GO!", True, COLORS['text_green'])
+            text_surface = render_text("出发!", FONTS['title'], COLORS['text_green'])
         
         text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
         
@@ -188,16 +193,14 @@ class HUD:
         pygame.draw.rect(surface, COLORS['ui_border'], 
                         (px, py, panel_width, panel_height), 2, border_radius=5)
         
-        title_surface = self.fonts['medium'].render("排名", True, COLORS['text_gold'])
+        title_surface = render_text("排名", FONTS['medium'], COLORS['text_gold'])
         surface.blit(title_surface, (px + 10, py + 5))
         
         for i, boat in enumerate(rankings[:5]):
             y = py + 35 + i * 25
-            rank_color = COLORS['text_gold'] if i == 0 else COLORS['text_white']
-            
             player_name = f"P{boat.player_id + 1}" if not boat.is_ai else f"AI{boat.player_id - 1}"
             rank_text = f"{i + 1}. {player_name}"
-            text_surface = self.fonts['small'].render(rank_text, True, boat.color)
+            text_surface = render_text(rank_text, FONTS['small'], boat.color)
             surface.blit(text_surface, (px + 10, y))
     
     def draw_pause_menu(self, surface: pygame.Surface):
@@ -206,11 +209,11 @@ class HUD:
         overlay.fill((0, 0, 0, 150))
         surface.blit(overlay, (0, 0))
         
-        text_surface = self.fonts['title'].render("暂停", True, COLORS['text_white'])
+        text_surface = render_text("游戏暂停", FONTS['title'], COLORS['text_white'])
         text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 - 50))
         surface.blit(text_surface, text_rect)
         
-        hint_surface = self.fonts['medium'].render("按 ESC 继续 | 按 R 重新开始", True, COLORS['text_white'])
+        hint_surface = render_text("按 ESC 继续 | 按 R 重新开始", FONTS['medium'], COLORS['text_white'])
         hint_rect = hint_surface.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 50))
         surface.blit(hint_surface, hint_rect)
 
@@ -218,8 +221,9 @@ class HUD:
 class MainMenu:
     """主菜单"""
     
-    def __init__(self, save_manager: SaveManager):
+    def __init__(self, save_manager: SaveManager, start_callback: Callable = None):
         self.save_manager = save_manager
+        self.start_callback = start_callback
         self.buttons: List[Button] = []
         self.selected_mode = 'time_trial'
         self.selected_difficulty = 'normal'
@@ -265,7 +269,11 @@ class MainMenu:
     
     def _start_game(self):
         """开始游戏回调"""
-        pass
+        if self.start_callback:
+            try:
+                self.start_callback(self.selected_mode, self.selected_difficulty)
+            except Exception as e:
+                print(f"开始游戏错误: {e}")
     
     def _cycle_mode(self):
         """切换游戏模式"""
@@ -280,7 +288,14 @@ class MainMenu:
     
     def _show_stats(self):
         """显示统计"""
-        pass
+        stats = self.save_manager.get_statistics()
+        print(f"\n=== 游戏统计 ===")
+        print(f"总积分: {stats['total_score']}")
+        print(f"游戏次数: {stats['games_played']}")
+        print(f"胜利次数: {stats['wins']}")
+        print(f"胜率: {stats['win_rate']:.1f}%")
+        print(f"段位: {stats['rank_info']['name']}")
+        print(f"================")
     
     def _quit_game(self):
         """退出游戏"""
@@ -300,14 +315,12 @@ class MainMenu:
         """绘制主菜单"""
         self._draw_background(surface)
         
-        title_font = pygame.font.Font(None, FONTS['title'])
-        title_surface = title_font.render("ROWBOAT RACING", True, COLORS['text_gold'])
-        title_rect = title_surface.get_rect(center=(SCREEN_WIDTH // 2, 120))
+        title_surface = render_text("ROWBOAT RACING", FONTS['title'], COLORS['text_gold'])
+        title_rect = title_surface.get_rect(center=(SCREEN_WIDTH // 2, 100))
         surface.blit(title_surface, title_rect)
         
-        subtitle_font = pygame.font.Font(None, FONTS['medium'])
-        subtitle_surface = subtitle_font.render("水上划船竞速", True, COLORS['ui_border'])
-        subtitle_rect = subtitle_surface.get_rect(center=(SCREEN_WIDTH // 2, 180))
+        subtitle_surface = render_text("水上划船竞速", FONTS['large'], COLORS['ui_border'])
+        subtitle_rect = subtitle_surface.get_rect(center=(SCREEN_WIDTH // 2, 170))
         surface.blit(subtitle_surface, subtitle_rect)
         
         self._draw_mode_info(surface)
@@ -339,8 +352,7 @@ class MainMenu:
         }
         
         info_text = f"模式: {mode_names[self.selected_mode]} | 难度: {DIFFICULTY_NAMES[self.selected_difficulty]}"
-        font = pygame.font.Font(None, FONTS['medium'])
-        text_surface = font.render(info_text, True, COLORS['text_white'])
+        text_surface = render_text(info_text, FONTS['medium'], COLORS['text_white'])
         text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, 650))
         surface.blit(text_surface, text_rect)
     
@@ -349,8 +361,7 @@ class MainMenu:
         rank_info = self.save_manager.get_current_rank_info()
         
         info_text = f"段位: {rank_info['name']} | 积分: {rank_info['score']}"
-        font = pygame.font.Font(None, FONTS['small'])
-        text_surface = font.render(info_text, True, rank_info['color'])
+        text_surface = render_text(info_text, FONTS['small'], rank_info['color'])
         text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, 680))
         surface.blit(text_surface, text_rect)
         
@@ -372,11 +383,10 @@ class MainMenu:
             "ESC: 暂停 | R: 重开",
         ]
         
-        font = pygame.font.Font(None, FONTS['small'])
         y = SCREEN_HEIGHT - 80
         
         for text in help_text:
-            text_surface = font.render(text, True, (150, 200, 255))
+            text_surface = render_text(text, FONTS['small'], (150, 200, 255))
             text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, y))
             surface.blit(text_surface, text_rect)
             y += 20
@@ -385,8 +395,12 @@ class MainMenu:
 class ResultsScreen:
     """结算界面"""
     
-    def __init__(self, save_manager: SaveManager):
+    def __init__(self, save_manager: SaveManager, 
+                 replay_callback: Callable = None, 
+                 menu_callback: Callable = None):
         self.save_manager = save_manager
+        self.replay_callback = replay_callback
+        self.menu_callback = menu_callback
         self.buttons: List[Button] = []
         self.results: Optional[Dict] = None
         self.score_gained = 0
@@ -412,11 +426,19 @@ class ResultsScreen:
     
     def _replay(self):
         """再来一局"""
-        pass
+        if self.replay_callback:
+            try:
+                self.replay_callback()
+            except Exception as e:
+                print(f"重新开始错误: {e}")
     
     def _back_to_menu(self):
         """返回菜单"""
-        pass
+        if self.menu_callback:
+            try:
+                self.menu_callback()
+            except Exception as e:
+                print(f"返回菜单错误: {e}")
     
     def set_results(self, results: Dict, score_gained: int):
         """设置比赛结果"""
@@ -442,22 +464,20 @@ class ResultsScreen:
         overlay.fill((0, 0, 0, 200))
         surface.blit(overlay, (0, 0))
         
-        title_font = pygame.font.Font(None, FONTS['title'])
         winner_id = self.results.get('winner')
-        winner_text = "玩家胜利!" if winner_id in [0, 1] else "AI获胜!"
+        winner_text = "玩家胜利!" if winner_id in [0, 1] else "电脑获胜!"
         winner_color = COLORS['text_gold'] if winner_id in [0, 1] else COLORS['text_red']
-        title_surface = title_font.render(winner_text, True, winner_color)
+        title_surface = render_text(winner_text, FONTS['title'], winner_color)
         title_rect = title_surface.get_rect(center=(SCREEN_WIDTH // 2, 100))
         surface.blit(title_surface, title_rect)
         
         time_text = f"总用时: {format_time(self.results.get('total_time', 0))}"
-        time_font = pygame.font.Font(None, FONTS['large'])
-        time_surface = time_font.render(time_text, True, COLORS['text_white'])
+        time_surface = render_text(time_text, FONTS['large'], COLORS['text_white'])
         time_rect = time_surface.get_rect(center=(SCREEN_WIDTH // 2, 180))
         surface.blit(time_surface, time_rect)
         
         score_text = f"获得积分: +{self.score_gained}"
-        score_surface = time_font.render(score_text, True, COLORS['text_green'])
+        score_surface = render_text(score_text, FONTS['large'], COLORS['text_green'])
         score_rect = score_surface.get_rect(center=(SCREEN_WIDTH // 2, 240))
         surface.blit(score_surface, score_rect)
         
@@ -482,15 +502,13 @@ class ResultsScreen:
         pygame.draw.rect(surface, COLORS['ui_border'], 
                         (px, py, panel_width, panel_height), 2, border_radius=10)
         
-        header_font = pygame.font.Font(None, FONTS['medium'])
         headers = ["排名", "选手", "用时", "失误", "最高速度"]
         header_x = [px + 30, px + 120, px + 220, px + 340, px + 400]
         
         for i, header in enumerate(headers):
-            text_surface = header_font.render(header, True, COLORS['text_gold'])
+            text_surface = render_text(header, FONTS['medium'], COLORS['text_gold'])
             surface.blit(text_surface, (header_x[i], py + 15))
         
-        row_font = pygame.font.Font(None, FONTS['small'])
         for i, rank_data in enumerate(rankings):
             y = py + 55 + i * 40
             data = rank_data.get('data', {})
@@ -508,5 +526,5 @@ class ResultsScreen:
             row_color = COLORS['text_gold'] if rank_data.get('rank') == 1 else COLORS['text_white']
             
             for j, value in enumerate(values):
-                text_surface = row_font.render(value, True, row_color)
+                text_surface = render_text(value, FONTS['small'], row_color)
                 surface.blit(text_surface, (header_x[j], y))
