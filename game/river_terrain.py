@@ -207,6 +207,7 @@ class River:
     
     def __init__(self, length: float = 15000, difficulty: str = 'normal'):
         self.length = length
+        self.total_length = length
         self.difficulty = difficulty
         self.segments: List[RiverSegment] = []
         self.center_points: List[RiverPoint] = []

@@ -126,7 +126,9 @@ class Game:
             self.fluid_system = FluidSystem(RIVER['total_length'], difficulty)
             self.water_effects = WaterEffectSystem()
             self.race_manager = RaceManager()
-            self.ai_manager = AIRaceManager(self.river, difficulty)
+            
+            ai_count = 3 if mode != 'versus' else 0
+            self.ai_manager = AIRaceManager(self.river, ai_count, difficulty)
             
             self.player_boats = []
             self.all_boats = []
@@ -142,9 +144,8 @@ class Game:
             
             self.all_boats.extend(self.player_boats)
             
-            ai_count = 3 if mode != 'versus' else 0
             if ai_count > 0:
-                ai_boats = self.ai_manager.create_ai_opponents(ai_count)
+                ai_boats = self.ai_manager.get_boats()
                 self.all_boats.extend(ai_boats)
             
             self.race_manager.start_race(mode, difficulty)

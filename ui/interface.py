@@ -152,8 +152,9 @@ class HUD:
         
         pygame.draw.rect(surface, COLORS['ui_border'], bg_rect, 1)
         
-        label = "冲刺就绪" if cooldown_pct <= 0 else f"冲刺冷却 {cooldown_pct:.1f}s"
-        text_surface = render_text(label, FONTS['small'] - 4, COLORS['text_white'])
+        cooldown_seconds = boat.get_boost_cooldown_seconds()
+        label = "冲刺就绪" if cooldown_seconds <= 0 else f"冲刺冷却 {cooldown_seconds:.1f}s"
+        text_surface = render_text(label, int(FONTS['small']) - 4, COLORS['text_white'])
         text_rect = text_surface.get_rect(center=bg_rect.center)
         surface.blit(text_surface, text_rect)
     

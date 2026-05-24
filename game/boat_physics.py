@@ -252,8 +252,12 @@ class Boat:
         return 1.0
     
     def get_boost_cooldown_percent(self) -> float:
-        """获取冲刺冷却百分比"""
+        """获取冲刺冷却百分比（0-1）"""
         return max(0.0, self.boost_cooldown / BOAT['boost_cooldown'])
+    
+    def get_boost_cooldown_seconds(self) -> float:
+        """获取冲刺冷却剩余秒数"""
+        return max(0.0, self.boost_cooldown)
     
     def update(self, dt: float, water_resistance: float = 1.0, 
                current_force: Optional[Vector2] = None):
