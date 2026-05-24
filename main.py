@@ -204,24 +204,26 @@ class Game:
             if len(self.player_boats) > 0:
                 boat1 = self.player_boats[0]
                 if event.key == CONTROLS['player1']['left_paddle']:
-                    result = boat1.paddle('left', current_time)
-                    if result['power'] > 0:
+                    if boat1.paddle_left():
                         self._on_paddle(boat1)
                 elif event.key == CONTROLS['player1']['right_paddle']:
-                    result = boat1.paddle('right', current_time)
-                    if result['power'] > 0:
+                    if boat1.paddle_right():
                         self._on_paddle(boat1)
+                elif event.key == CONTROLS['player1']['boost']:
+                    if boat1.boost():
+                        self._on_boost(boat1)
             
             if len(self.player_boats) > 1:
                 boat2 = self.player_boats[1]
                 if event.key == CONTROLS['player2']['left_paddle']:
-                    result = boat2.paddle('left', current_time)
-                    if result['power'] > 0:
+                    if boat2.paddle_left():
                         self._on_paddle(boat2)
                 elif event.key == CONTROLS['player2']['right_paddle']:
-                    result = boat2.paddle('right', current_time)
-                    if result['power'] > 0:
+                    if boat2.paddle_right():
                         self._on_paddle(boat2)
+                elif event.key == CONTROLS['player2']['boost']:
+                    if boat2.boost():
+                        self._on_boost(boat2)
     
     def _handle_key_up(self, event: pygame.event.Event):
         """处理按键释放"""
@@ -236,7 +238,18 @@ class Game:
                 count=8
             )
         
-        self.camera.shake(intensity=2.0, duration=0.1)
+        self.camera.shake(intensity=1.5, duration=0.08)
+    
+    def _on_boost(self, boat: Boat):
+        """冲刺时触发特效"""
+        if self.water_effects:
+            self.water_effects.create_splash(
+                boat.position.x,
+                boat.position.y,
+                count=15
+            )
+        
+        self.camera.shake(intensity=3.0, duration=0.15)
     
     def _update(self):
         """更新游戏状态"""
@@ -263,28 +276,9 @@ class Game:
     def _update_game(self):
         """更新游戏逻辑"""
         try:
-            keys = pygame.key.get_pressed()
-            
-            if len(self.player_boats) > 0:
-                boat1 = self.player_boats[0]
-                steer1 = 0
-                if keys[CONTROLS['player1']['steer_left']]:
-                    steer1 -= 1
-                if keys[CONTROLS['player1']['steer_right']]:
-                    steer1 += 1
-                boat1.steer(steer1, self.dt)
-            
-            if len(self.player_boats) > 1:
-                boat2 = self.player_boats[1]
-                steer2 = 0
-                if keys[CONTROLS['player2']['steer_left']]:
-                    steer2 -= 1
-                if keys[CONTROLS['player2']['steer_right']]:
-                    steer2 += 1
-                boat2.steer(steer2, self.dt)
-            
             if self.ai_manager:
-                self.ai_manager.update_all(self.dt, self.all_boats, self.fluid_system)
+                player_positions = [boat.position for boat in self.player_boats]
+                self.ai_manager.update(self.dt, player_positions)
             
             for boat in self.all_boats:
                 if self.fluid_system:
@@ -302,7 +296,11 @@ class Game:
                 boat.update(self.dt, water_resistance, fluid_force)
                 
                 if self.river:
-                    self.river.constrain_to_river(boat)
+                    hit, side, push_force = self.river.check_boundary_collision(boat)
+                    if hit:
+                        boat.velocity.y += push_force
+                        boat.velocity.x *= 0.6
+                        boat.take_damage(3, cause='collision')
             
             if self.river:
                 self.river.update(self.dt)
@@ -313,7 +311,7 @@ class Game:
             if self.water_effects:
                 self.water_effects.update(self.dt)
                 for boat in self.all_boats:
-                    if boat.velocity.magnitude() > 2:
+                    if boat.velocity.magnitude() > 1.5:
                         self.water_effects.create_wake(
                             boat.position.x, boat.position.y, boat.angle
                         )
@@ -325,12 +323,14 @@ class Game:
             self.camera.update(self.dt, leading_boat.position.x, leading_boat.position.y)
             
             if self.race_manager and self.river:
-                race_finished = self.race_manager.update(self.all_boats, self.river.length)
+                race_finished = self.race_manager.update(self.all_boats, self.river.total_length)
                 if race_finished:
                     self._finish_race()
         
         except Exception as e:
             print(f"游戏更新错误: {e}")
+            import traceback
+            traceback.print_exc()
     
     def _check_collisions(self):
         """检测碰撞"""
@@ -433,6 +433,9 @@ class Game:
         rankings = self.race_manager.get_rankings()
         if rankings:
             self.hud.draw_rankings(self.screen, rankings)
+        
+        if self.state == GameState.PLAYING:
+            self.hud.draw_controls_help(self.screen)
     
     def run(self):
         """运行游戏主循环"""

@@ -51,41 +51,43 @@ PHYSICS = {
     'gravity': 0.3,
     'water_density': 1.0,
     'air_resistance': 0.02,
-    'water_resistance_base': 0.05,
-    'turbulent_resistance': 0.15,
-    'max_speed': 15.0,
+    'water_resistance_base': 0.03,
+    'turbulent_resistance': 0.1,
+    'max_speed': 12.0,
     'acceleration_base': 0.8,
     'deceleration': 0.98,
-    'rotation_speed': 3.0,
+    'rotation_speed': 2.0,
     'drift_factor': 0.3,
     'bounce_factor': 0.5,
+    'auto_flow_speed': 2.0,
 }
 
 # ==================== 船体参数 ====================
 BOAT = {
-    'width': 80,
-    'height': 25,
+    'width': 85,
+    'height': 28,
     'mass': 100,
     'max_health': 100,
     'health_decay_per_hit': 15,
-    'paddle_length': 40,
+    'paddle_length': 55,
     'paddle_width': 8,
-    'perfect_timing_window': 0.15,
-    'good_timing_window': 0.3,
+    'paddle_cooldown': 0.35,
+    'boost_cooldown': 3.0,
+    'boost_duration': 1.0,
+    'boost_power_multiplier': 2.5,
     'max_stamina': 100,
     'stamina_regen': 0.5,
-    'stamina_per_paddle': 8,
+    'stamina_per_paddle': 5,
+    'stamina_per_boost': 25,
 }
 
 # ==================== 划桨机制 ====================
 PADDLE = {
-    'base_power': 2.5,
-    'perfect_multiplier': 1.5,
-    'good_multiplier': 1.2,
-    'bad_multiplier': 0.5,
-    'rhythm_penalty_threshold': 0.4,
-    'sway_amount': 15,
-    'direction_penalty': 0.3,
+    'left_power': 1.8,
+    'right_power': 1.8,
+    'boost_power': 4.0,
+    'left_turn': 0.25,
+    'right_turn': -0.25,
 }
 
 # ==================== 河道配置 ====================
@@ -180,16 +182,14 @@ DIFFICULTY_NAMES = {
 # ==================== 玩家按键配置 ====================
 CONTROLS = {
     'player1': {
-        'left_paddle': pygame.K_q,
-        'right_paddle': pygame.K_e,
-        'steer_left': pygame.K_a,
-        'steer_right': pygame.K_d,
+        'left_paddle': pygame.K_a,
+        'right_paddle': pygame.K_d,
+        'boost': pygame.K_w,
     },
     'player2': {
-        'left_paddle': pygame.K_j,
-        'right_paddle': pygame.K_l,
-        'steer_left': pygame.K_LEFT,
-        'steer_right': pygame.K_RIGHT,
+        'left_paddle': pygame.K_LEFT,
+        'right_paddle': pygame.K_RIGHT,
+        'boost': pygame.K_UP,
     },
 }
 

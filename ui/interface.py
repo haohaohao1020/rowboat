@@ -90,7 +90,7 @@ class HUD:
                         position: Tuple[int, int], is_left: bool = True):
         """绘制玩家信息面板"""
         panel_width = 200
-        panel_height = 120
+        panel_height = 160
         
         if is_left:
             px, py = position
@@ -112,21 +112,70 @@ class HUD:
         speed = boat.velocity.magnitude()
         speed_text = f"速度: {format_speed(speed)}"
         speed_surface = render_text(speed_text, FONTS['small'], COLORS['text_white'])
-        surface.blit(speed_surface, (px + 10, py + 40))
+        surface.blit(speed_surface, (px + 10, py + 38))
         
         progress = boat.position.x / RIVER['total_length'] * 100
         progress_text = f"进度: {progress:.1f}%"
         progress_surface = render_text(progress_text, FONTS['small'], COLORS['text_white'])
-        surface.blit(progress_surface, (px + 10, py + 60))
+        surface.blit(progress_surface, (px + 10, py + 58))
         
         mistakes_text = f"失误: {boat.mistakes}"
         mistakes_color = COLORS['text_green'] if boat.mistakes == 0 else (
             COLORS['text_gold'] if boat.mistakes < 5 else COLORS['text_red']
         )
         mistakes_surface = render_text(mistakes_text, FONTS['small'], mistakes_color)
-        surface.blit(mistakes_surface, (px + 10, py + 80))
+        surface.blit(mistakes_surface, (px + 10, py + 78))
         
-        self._draw_health_bar(surface, boat, (px + 10, py + 100), panel_width - 20)
+        self._draw_health_bar(surface, boat, (px + 10, py + 98), panel_width - 20)
+        
+        self._draw_boost_cooldown(surface, boat, (px + 10, py + 118), panel_width - 20)
+        
+        self._draw_stamina_bar(surface, boat, (px + 10, py + 138), panel_width - 20)
+    
+    def _draw_boost_cooldown(self, surface: pygame.Surface, boat: Boat, 
+                             position: Tuple[int, int], width: int):
+        """绘制冲刺冷却条"""
+        bar_height = 14
+        cooldown_pct = boat.get_boost_cooldown_percent()
+        
+        bg_rect = pygame.Rect(position[0], position[1], width, bar_height)
+        pygame.draw.rect(surface, (40, 40, 60), bg_rect)
+        
+        if cooldown_pct > 0:
+            cooldown_color = (200, 150, 50)
+            cooldown_rect = pygame.Rect(position[0], position[1], 
+                                       int(width * (1 - cooldown_pct)), bar_height)
+            pygame.draw.rect(surface, cooldown_color, cooldown_rect)
+        else:
+            ready_color = (255, 220, 50)
+            pygame.draw.rect(surface, ready_color, bg_rect)
+        
+        pygame.draw.rect(surface, COLORS['ui_border'], bg_rect, 1)
+        
+        label = "冲刺就绪" if cooldown_pct <= 0 else f"冲刺冷却 {cooldown_pct:.1f}s"
+        text_surface = render_text(label, FONTS['small'] - 4, COLORS['text_white'])
+        text_rect = text_surface.get_rect(center=bg_rect.center)
+        surface.blit(text_surface, text_rect)
+    
+    def _draw_stamina_bar(self, surface: pygame.Surface, boat: Boat, 
+                         position: Tuple[int, int], width: int):
+        """绘制体力条"""
+        bar_height = 12
+        stamina_ratio = boat.stamina / boat.max_stamina
+        
+        bg_rect = pygame.Rect(position[0], position[1], width, bar_height)
+        pygame.draw.rect(surface, (40, 40, 60), bg_rect)
+        
+        stamina_color = (
+            (100, 200, 100) if stamina_ratio > 0.6 else
+            (200, 180, 80) if stamina_ratio > 0.3 else
+            (200, 100, 100)
+        )
+        stamina_rect = pygame.Rect(position[0], position[1], 
+                                  int(width * stamina_ratio), bar_height)
+        pygame.draw.rect(surface, stamina_color, stamina_rect)
+        
+        pygame.draw.rect(surface, COLORS['ui_border'], bg_rect, 1)
     
     def _draw_health_bar(self, surface: pygame.Surface, boat: Boat, 
                         position: Tuple[int, int], width: int):
@@ -216,6 +265,19 @@ class HUD:
         hint_surface = render_text("按 ESC 继续 | 按 R 重新开始", FONTS['medium'], COLORS['text_white'])
         hint_rect = hint_surface.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 50))
         surface.blit(hint_surface, hint_rect)
+    
+    def draw_controls_help(self, surface: pygame.Surface):
+        """绘制控制说明"""
+        help_texts = [
+            "玩家1:  A=左划  D=右划  W=冲刺",
+            "玩家2:  ←=左划  →=右划  ↑=冲刺",
+        ]
+        
+        y_start = SCREEN_HEIGHT - 60
+        for i, text in enumerate(help_texts):
+            text_surface = render_text(text, FONTS['small'], (200, 220, 255))
+            text_rect = text_surface.get_rect(center=(SCREEN_WIDTH // 2, y_start + i * 22))
+            surface.blit(text_surface, text_rect)
 
 
 class MainMenu:
